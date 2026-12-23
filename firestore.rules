@@ -1,0 +1,400 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net — Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Core Primitives ─────────────────────────────────────────────────────
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 200 && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'journeycubano@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isEditor() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'editor';
+    }
+
+    // ─── Validation Blueprints (Anti-Update-Gap) ─────────────────────────────
+    function isValidAdminRecord(data, adminId) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == adminId &&
+        isValidId(data.grantedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'role', 'department', 'status', 'language', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'role', 'department', 'status', 'language', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.role in ['admin', 'editor', 'member'] &&
+        data.department is string && data.department.size() <= 100 &&
+        data.status in ['active', 'inactive'] &&
+        data.language in ['es', 'en'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCorporateAbout(data) {
+      return data.keys().hasAll([
+          'missionEs', 'missionEn', 'visionEs', 'visionEn',
+          'valuesEs', 'valuesEn', 'historyEs', 'historyEn',
+          'isDemo', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'missionEs', 'missionEn', 'visionEs', 'visionEn',
+          'valuesEs', 'valuesEn', 'historyEs', 'historyEn',
+          'isDemo', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.missionEs is string && data.missionEs.size() >= 1 && data.missionEs.size() <= 1500 &&
+        data.missionEn is string && data.missionEn.size() >= 1 && data.missionEn.size() <= 1500 &&
+        data.visionEs is string && data.visionEs.size() >= 1 && data.visionEs.size() <= 1500 &&
+        data.visionEn is string && data.visionEn.size() >= 1 && data.visionEn.size() <= 1500 &&
+        data.valuesEs is string && data.valuesEs.size() >= 1 && data.valuesEs.size() <= 1500 &&
+        data.valuesEn is string && data.valuesEn.size() >= 1 && data.valuesEn.size() <= 1500 &&
+        data.historyEs is string && data.historyEs.size() >= 1 && data.historyEs.size() <= 2000 &&
+        data.historyEn is string && data.historyEn.size() >= 1 && data.historyEn.size() <= 2000 &&
+        data.isDemo is bool &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll([
+          'titleEs', 'titleEn', 'descriptionEs', 'descriptionEn',
+          'division', 'active', 'order', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'titleEs', 'titleEn', 'descriptionEs', 'descriptionEn',
+          'division', 'active', 'order', 'isDemo', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.titleEs is string && data.titleEs.size() >= 1 && data.titleEs.size() <= 140 &&
+        data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140 &&
+        data.descriptionEs is string && data.descriptionEs.size() >= 1 && data.descriptionEs.size() <= 800 &&
+        data.descriptionEn is string && data.descriptionEn.size() >= 1 && data.descriptionEn.size() <= 800 &&
+        data.division is string && data.division.size() >= 1 && data.division.size() <= 100 &&
+        data.active is bool &&
+        data.order is number && data.order >= 0 && data.order <= 999 &&
+        data.isDemo is bool &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'name', 'code', 'division', 'description', 'status',
+          'progress', 'ownerId', 'ownerName', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'code', 'division', 'description', 'status',
+          'progress', 'ownerId', 'ownerName', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9\\-]+$') &&
+        data.division is string && data.division.size() >= 1 && data.division.size() <= 100 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        data.status in ['planning', 'active', 'review', 'completed'] &&
+        data.progress is number && data.progress >= 0 && data.progress <= 100 &&
+        isValidId(data.ownerId) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'summary', 'referenceUrl', 'version',
+          'accessLevel', 'ownerId', 'ownerName', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'category', 'summary', 'referenceUrl', 'version',
+          'accessLevel', 'ownerId', 'ownerName', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.category in ['governance', 'technical', 'branding', 'legal'] &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 800 &&
+        data.referenceUrl is string && data.referenceUrl.size() <= 500 &&
+        (data.referenceUrl.size() == 0 || data.referenceUrl.matches('^https?://.*$')) &&
+        data.version is string && data.version.size() >= 1 && data.version.size() <= 24 &&
+        data.accessLevel in ['public', 'internal', 'confidential'] &&
+        isValidId(data.ownerId) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120 &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'recipientId', 'titleEs', 'titleEn', 'messageEs', 'messageEn',
+          'type', 'read', 'isDemo', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recipientId', 'titleEs', 'titleEn', 'messageEs', 'messageEn',
+          'type', 'read', 'isDemo', 'createdAt'
+        ]) &&
+        isValidId(data.recipientId) &&
+        data.titleEs is string && data.titleEs.size() >= 1 && data.titleEs.size() <= 140 &&
+        data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 140 &&
+        data.messageEs is string && data.messageEs.size() >= 1 && data.messageEs.size() <= 600 &&
+        data.messageEn is string && data.messageEn.size() >= 1 && data.messageEn.size() <= 600 &&
+        data.type in ['info', 'security', 'update'] &&
+        data.read is bool &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidContactInquiry(data) {
+      return data.keys().hasAll([
+          'fullName', 'email', 'organization', 'subject', 'message', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'email', 'organization', 'subject', 'message', 'status', 'createdAt'
+        ]) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        isValidEmail(data.email) &&
+        data.organization is string && data.organization.size() <= 140 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 160 &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
+        data.status in ['new', 'reviewed', 'archived'] &&
+        data.createdAt is timestamp;
+    }
+
+    // ─── Collection Rules ────────────────────────────────────────────────────
+
+    // 1. Trusted Admins Registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isValidId(adminId) &&
+        isValidAdminRecord(incoming(), adminId) &&
+        incoming().createdAt == request.time &&
+        incoming().grantedBy == request.auth.uid &&
+        isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+
+    // 2. Users (PII Protected — Owner or Admin only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isAdmin());
+      allow list: if isVerified() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().status == 'active' &&
+        (
+          incoming().role == 'member' ||
+          (incoming().role == 'admin' && isAdmin())
+        );
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'role', 'status', 'language', 'updatedAt'])) ||
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'language', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+
+    // 3. Public Corporate Content (Nosotros: Mission, Vision, Values, History)
+    match /corporate_content/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isVerified() &&
+        isValidId(docId) &&
+        docId == 'about' &&
+        isValidCorporateAbout(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isEditor());
+      allow update: if isVerified() &&
+        isValidId(docId) &&
+        docId == 'about' &&
+        isValidCorporateAbout(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isEditor()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'missionEs', 'missionEn', 'visionEs', 'visionEn',
+          'valuesEs', 'valuesEn', 'historyEs', 'historyEn',
+          'isDemo', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // 4. Corporate Services Catalog (Public Read, Admin/Editor Write)
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isVerified() &&
+        isValidId(serviceId) &&
+        isValidService(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isEditor());
+      allow update: if isVerified() &&
+        isValidId(serviceId) &&
+        isValidService(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || isEditor()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleEs', 'titleEn', 'descriptionEs', 'descriptionEn',
+          'division', 'active', 'order', 'isDemo', 'updatedAt'
+        ]);
+      allow delete: if isValidId(serviceId) && (isAdmin() || isEditor());
+    }
+
+    // 5. Projects (Scoped to Owner or Admin, Terminal State Lock on Completed)
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (existing().status != 'completed' || isAdmin()) &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'division', 'description', 'status', 'progress', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'code', 'division', 'description', 'status', 'progress', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(projectId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // 6. Documents (Scoped to Owner or Admin)
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() &&
+        isValidId(documentId) &&
+        isValidDocument(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(documentId) &&
+        isValidDocument(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'summary', 'referenceUrl', 'version', 'accessLevel', 'updatedAt'])) ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'summary', 'referenceUrl', 'version', 'accessLevel', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(documentId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // 7. Notifications (User-Scoped or Admin)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isVerified() && (existing().recipientId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.recipientId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || incoming().recipientId == request.auth.uid);
+
+      allow update: if isVerified() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().recipientId == existing().recipientId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'titleEs', 'titleEn', 'messageEs', 'messageEn', 'type'])) ||
+          (existing().recipientId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+
+      allow delete: if isValidId(notificationId) && isVerified() && (existing().recipientId == request.auth.uid || isAdmin());
+    }
+
+    // 8. Contact Inquiries (Public Create, Admin-Only Read/Update/Delete)
+    match /contact_inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(inquiryId) &&
+        isValidContactInquiry(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(inquiryId) &&
+        isValidContactInquiry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+        isAdmin();
+
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+  }
+}

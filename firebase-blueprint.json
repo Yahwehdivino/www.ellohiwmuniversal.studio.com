@@ -1,0 +1,266 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted registry of administrator UIDs authorized for elevated platform operations.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated platform user profile with RBAC role and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "editor", "member"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["es", "en"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "department", "status", "language", "createdAt", "updatedAt"]
+    },
+    "CorporateAboutContent": {
+      "title": "CorporateAboutContent",
+      "description": "Editable bilingual institutional texts for Mission, Vision, Values, and History.",
+      "type": "object",
+      "properties": {
+        "missionEs": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "missionEn": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "visionEs": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "visionEn": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "valuesEs": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "valuesEn": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "historyEs": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "historyEn": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "isDemo": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "missionEs",
+        "missionEn",
+        "visionEs",
+        "visionEn",
+        "valuesEs",
+        "valuesEn",
+        "historyEs",
+        "historyEn",
+        "isDemo",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "CorporateService": {
+      "title": "CorporateService",
+      "description": "Editable corporate service catalog item.",
+      "type": "object",
+      "properties": {
+        "titleEs": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "descriptionEs": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "descriptionEn": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "division": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "active": { "type": "boolean" },
+        "order": { "type": "number" },
+        "isDemo": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "titleEs",
+        "titleEn",
+        "descriptionEs",
+        "descriptionEn",
+        "division",
+        "active",
+        "order",
+        "isDemo",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CorporateProject": {
+      "title": "CorporateProject",
+      "description": "Tracked corporate initiative or software project managed in the admin panel.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "code": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "division": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["planning", "active", "review", "completed"] },
+        "progress": { "type": "number" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "code",
+        "division",
+        "description",
+        "status",
+        "progress",
+        "ownerId",
+        "ownerName",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CorporateDocument": {
+      "title": "CorporateDocument",
+      "description": "Metadata registry entry for corporate documents and policies.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["governance", "technical", "branding", "legal"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "referenceUrl": { "type": "string", "maxLength": 500 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "accessLevel": { "type": "string", "enum": ["public", "internal", "confidential"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "summary",
+        "referenceUrl",
+        "version",
+        "accessLevel",
+        "ownerId",
+        "ownerName",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "User-scoped corporate notification entry.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleEs": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "messageEs": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "messageEn": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "type": { "type": "string", "enum": ["info", "security", "update"] },
+        "read": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "titleEs", "titleEn", "messageEs", "messageEn", "type", "read", "isDemo", "createdAt"]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Public contact form inquiry stored securely for admin review only.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "organization": { "type": "string", "maxLength": 140 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "organization", "subject", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted list of administrator UIDs."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profiles with PII restricted to owner or admin."
+    },
+    "/corporate_content/{docId}": {
+      "schema": { "$ref": "#/entities/CorporateAboutContent" },
+      "description": "Editable bilingual institutional content displayed on the public corporate website."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/CorporateService" },
+      "description": "Editable catalog of corporate services displayed publicly and managed by admins."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CorporateProject" },
+      "description": "Corporate projects scoped to owner or administrators."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/CorporateDocument" },
+      "description": "Corporate document registry entries scoped by access level and ownership."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "User-scoped corporate notifications."
+    },
+    "/contact_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Publicly submittable contact inquiries readable exclusively by administrators."
+    }
+  }
+}

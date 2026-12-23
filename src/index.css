@@ -1,0 +1,221 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Mandatory Brand Palette — JOURNEY ELLOHIWM® UNIVERSAL ESSENCE CORPORATION */
+  --color-imperial-blue: #06489A;
+  --color-deep-blue: #061A40;
+  --color-electric-blue: #0874D5;
+  --color-luminous-blue: #21A8F6;
+  --color-imperial-gold: #D99A24;
+  --color-bright-gold: #FFD86A;
+  --color-dark-gold: #8A5510;
+  --color-diamond-white: #F7F4E8;
+  --color-metallic-silver: #C9CCD0;
+  --color-terrestrial-green: #487A35;
+
+  /* Semantic Surface & Text Tokens (Light Mode — Diamond White & Deep Sapphire) */
+  --surface-canvas: #F7F4E8;
+  --surface-elevated: #FCFBF6;
+  --surface-subtle: #EFECE0;
+  --surface-navy-panel: #061A40;
+  --text-primary: #061A40;
+  --text-secondary: #2B3D5E;
+  --text-muted: #536480;
+  --border-subtle: rgba(6, 26, 64, 0.12);
+  --border-gold: rgba(138, 85, 16, 0.32);
+
+  /* Typography */
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Motion */
+  --ease-corporate: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  /* Semantic Surface & Text Tokens (Dark Mode — Deep Blue & Diamond White) */
+  --surface-canvas: #061A40;
+  --surface-elevated: #0A2352;
+  --surface-subtle: #0D2B63;
+  --surface-navy-panel: #041330;
+  --text-primary: #F7F4E8;
+  --text-secondary: #C9CCD0;
+  --text-muted: #98A9C4;
+  --border-subtle: rgba(201, 204, 208, 0.14);
+  --border-gold: rgba(217, 154, 36, 0.34);
+}
+
+/* KAI Theme — Luminous Jade & Obsidian Entry Layer */
+html[data-theme="kai"], html.dark[data-theme="kai"] {
+  --surface-canvas: #021C16;
+  --surface-elevated: #052F24;
+  --surface-subtle: #083D30;
+  --surface-navy-panel: #011410;
+  --text-primary: #E6F8F2;
+  --text-secondary: #A3D9C9;
+  --text-muted: #6FB39E;
+  --border-subtle: rgba(52, 211, 153, 0.22);
+  --border-gold: rgba(217, 154, 36, 0.42);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  .dark body {
+    letter-spacing: 0.01em;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-luminous-blue);
+    outline-offset: 2px;
+  }
+}
+
+/* Restrained Metallic Gold Gradient — exclusively for special headings, highlight borders & decorative rules */
+.text-gold-gradient {
+  background: linear-gradient(135deg, #8A5510 0%, #D99A24 48%, #FFD86A 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .text-gold-gradient {
+  background: linear-gradient(135deg, #D99A24 0%, #FFD86A 55%, #F7F4E8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="kai"] .text-gold-gradient {
+  background: linear-gradient(135deg, #34D399 0%, #FFD86A 55%, #E6F8F2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-hairline {
+  background: linear-gradient(90deg, transparent 0%, rgba(217, 154, 36, 0.55) 20%, rgba(255, 216, 106, 0.8) 50%, rgba(217, 154, 36, 0.55) 80%, transparent 100%);
+}
+
+.gold-border-frame {
+  border: 1px solid var(--border-gold);
+}
+
+.surface-card {
+  background-color: rgba(252, 251, 246, 0.88);
+  border: 1px solid var(--border-subtle);
+}
+
+.dark .surface-card {
+  background-color: rgba(7, 26, 66, 0.82);
+  border: 1px solid var(--border-subtle);
+}
+
+html[data-theme="kai"] .surface-card {
+  background-color: rgba(5, 47, 36, 0.85);
+  border: 1px solid rgba(52, 211, 153, 0.22);
+}
+
+.surface-card-gold {
+  background-color: rgba(252, 251, 246, 0.90);
+  border: 1px solid var(--border-gold);
+}
+
+.dark .surface-card-gold {
+  background-color: rgba(7, 26, 66, 0.86);
+  border: 1px solid var(--border-gold);
+}
+
+html[data-theme="kai"] .surface-card-gold {
+  background-color: rgba(5, 47, 36, 0.90);
+  border: 1px solid rgba(217, 154, 36, 0.42);
+}
+
+/* Measured semi-transparent website section veils over the full-page 5D emblem */
+.section-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(247, 244, 232, 0.72) 0%,
+    rgba(247, 244, 232, 0.62) 50%,
+    rgba(247, 244, 232, 0.76) 100%
+  );
+}
+
+.dark .section-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 26, 64, 0.62) 0%,
+    rgba(4, 18, 45, 0.48) 50%,
+    rgba(6, 26, 64, 0.66) 100%
+  );
+}
+
+html[data-theme="kai"] .section-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 28, 22, 0.68) 0%,
+    rgba(1, 20, 16, 0.52) 50%,
+    rgba(2, 28, 22, 0.72) 100%
+  );
+}
+
+.section-veil-alt {
+  background: linear-gradient(
+    180deg,
+    rgba(252, 251, 246, 0.78) 0%,
+    rgba(252, 251, 246, 0.68) 50%,
+    rgba(252, 251, 246, 0.80) 100%
+  );
+}
+
+.dark .section-veil-alt {
+  background: linear-gradient(
+    180deg,
+    rgba(4, 19, 48, 0.68) 0%,
+    rgba(4, 19, 48, 0.54) 50%,
+    rgba(4, 19, 48, 0.72) 100%
+  );
+}
+
+html[data-theme="kai"] .section-veil-alt {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 47, 36, 0.72) 0%,
+    rgba(2, 28, 22, 0.58) 50%,
+    rgba(5, 47, 36, 0.76) 100%
+  );
+}
+
+.transition-corporate {
+  transition-property: transform, opacity, background-color, border-color, color;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-corporate);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
